@@ -1,54 +1,61 @@
 name: Release
 
-# Push a tag like v1.3.1 (matching versionName in app/build.gradle.kts)
-# to build a signed APK and publish it as a GitHub release.
-# The in-app updater picks up the newest release automatically.
+# Every push to main checks versionName in app/build.gradle.kts.
+# If there is no release "v<versionName>" yet, a signed APK is built and published
+# as a new release (the tag is created by this workflow). The in-app updater then
+# offers it to every installed JellyDrax Mobile.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to build, e.g. v1.3.1"
-        required: true
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Check tag matches versionName
+      - name: Read version
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          if [ "v$NAME" != "$TAG" ]; then
-            echo "::error::Tag $TAG does not match versionName $NAME"; exit 1
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
+          if gh release view "v$NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release v$NAME already exists - nothing to do."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Restore signing key
         id: key
+        if: steps.ver.outputs.needed == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.JD_KEYSTORE_B64 }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::notice::No signing secrets configured - skipping the build. See README › Neue Version veröffentlichen."
+            echo "::warning::Signing secrets are missing (JD_KEYSTORE_B64, JD_STORE_PASSWORD, JD_KEY_ALIAS, JD_KEY_PASSWORD). No release built."
             echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "JD_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
 
       - name: Build signed APK
         if: steps.key.outputs.ok == 'true'
@@ -56,27 +63,26 @@ jobs:
           JD_STORE_PASSWORD: ${{ secrets.JD_STORE_PASSWORD }}
           JD_KEY_ALIAS: ${{ secrets.JD_KEY_ALIAS }}
           JD_KEY_PASSWORD: ${{ secrets.JD_KEY_PASSWORD }}
+          APK: JellyDrax-Mobile-${{ steps.ver.outputs.name }}.apk
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "JellyDrax-Mobile-${TAG#v}.apk"
-          "$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner" verify --print-certs "JellyDrax-Mobile-${TAG#v}.apk" | grep SHA-256
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee signer.txt
+          # Updates only install over the existing app with the original key.
+          grep -qi "dcc6bdd2056aa838d2924b51b51b6d5d8c06df20e6d7af80ae074a91c3333804" signer.txt \
+            || { echo "::error::APK is signed with a different key"; exit 1; }
 
       - name: Publish release
         if: steps.key.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          APK: JellyDrax-Mobile-${{ steps.ver.outputs.name }}.apk
         run: |
-          NOTES_FILE=""
-          if [ -f "release-notes/$TAG.md" ]; then NOTES_FILE="release-notes/$TAG.md"; fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
-              echo "::notice::Release $TAG already has an APK - leaving it untouched."
-            else
-              gh release upload "$TAG" "JellyDrax-Mobile-${TAG#v}.apk"
-            fi
-          elif [ -n "$NOTES_FILE" ]; then
-            gh release create "$TAG" "JellyDrax-Mobile-${TAG#v}.apk" --title "JellyDrax Mobile ${TAG#v}" --notes-file "$NOTES_FILE"
+          if [ -f "release-notes/$TAG.md" ]; then
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "JellyDrax Mobile ${TAG#v}" --notes-file "release-notes/$TAG.md"
           else
-            gh release create "$TAG" "JellyDrax-Mobile-${TAG#v}.apk" --title "JellyDrax Mobile ${TAG#v}" --generate-notes
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "JellyDrax Mobile ${TAG#v}" --generate-notes
           fi

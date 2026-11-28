@@ -101,9 +101,18 @@ keyPassword=…
 
 1. `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen.
 2. Optional Release-Notizen in `release-notes/vX.Y.Z.md` anlegen.
-3. Tag pushen: `git tag vX.Y.Z && git push origin vX.Y.Z`
+3. Auf `main` pushen.
 
-Der Workflow [`release.yml`](.github/workflows/release.yml) baut daraufhin die signierte APK und veröffentlicht sie als Release. Den Signaturschlüssel liest er aus den Repository-Secrets `JD_KEYSTORE_B64`, `JD_STORE_PASSWORD`, `JD_KEY_ALIAS` und `JD_KEY_PASSWORD`. Die App findet das Update anschließend selbst.
+Der Workflow [`release.yml`](.github/workflows/release.yml) bemerkt die neue Versionsnummer. Er baut die signierte APK, prüft den Signaturschlüssel, legt den Tag `vX.Y.Z` an und veröffentlicht das Release. Danach findet die App das Update selbst. Gibt es das Release schon, tut der Workflow nichts.
+
+Den Signaturschlüssel liest der Workflow aus diesen Repository-Secrets (Settings › Secrets and variables › Actions):
+
+| Secret | Inhalt |
+|---|---|
+| `JD_KEYSTORE_B64` | Keystore-Datei, Base64-kodiert |
+| `JD_STORE_PASSWORD` | Passwort des Keystores |
+| `JD_KEY_ALIAS` | Alias des Schlüssels |
+| `JD_KEY_PASSWORD` | Passwort des Schlüssels |
 
 ## Technik
 
