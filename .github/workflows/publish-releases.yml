@@ -1,0 +1,43 @@
+name: Publish releases
+
+# One-off publishing of already built and signed APKs from releases/vX.Y.Z/.
+# Each folder holds: the APK, notes.md, title and target (commit SHA for the tag).
+on:
+  push:
+    branches: [release-publish]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_CERT: dcc6bdd2056aa838d2924b51b51b6d5d8c06df20e6d7af80ae074a91c3333804
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify and publish
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          NEWEST=$(ls -d releases/v* | xargs -n1 basename | sort -V | tail -1)
+          for TAG in $(ls -d releases/v* | xargs -n1 basename | sort -V); do
+            DIR="releases/$TAG"
+            APK=$(ls "$DIR"/*.apk)
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::notice::$TAG already published - skipped"; continue
+            fi
+            "$BT/apksigner" verify --print-certs "$APK" | grep -qi "$EXPECTED_CERT" \
+              || { echo "::error::$APK is not signed with the JellyDrax key"; exit 1; }
+            VERSION=$("$BT/aapt2" dump badging "$APK" | grep -oP "versionName='\K[^']+")
+            [ "v$VERSION" = "$TAG" ] || { echo "::error::$APK has version $VERSION, expected $TAG"; exit 1; }
+            LATEST=false; [ "$TAG" = "$NEWEST" ] && LATEST=true
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+              --target "$(cat "$DIR/target")" --title "$(cat "$DIR/title")" \
+              --notes-file "$DIR/notes.md" --latest="$LATEST"
+            echo "Published $TAG ($(basename "$APK"))"
+            sleep 2
+          done
