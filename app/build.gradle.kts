@@ -11,15 +11,22 @@ android {
         applicationId = "app.finpocket"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.2.0"
+        versionCode = 9
+        versionName = "1.2.1"
+    }
+
+    androidResources {
+        // Only ship German and English strings of the libraries (Material, Media3, AppCompat).
+        localeFilters += listOf("de", "en")
     }
 
     // Signing data removed for publication; see main branch (keystore.properties / CI secrets).
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {

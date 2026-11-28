@@ -40,7 +40,7 @@ class DownloadsActivity : AppCompatActivity() {
 
     private val poll = object : Runnable {
         override fun run() {
-            if (DownloadStore.all().any { it.status == Status.DOWNLOADING }) io.execute { DownloadStore.refreshFromDownloadManager() }
+            if (!io.isShutdown && DownloadStore.all().any { it.status == Status.DOWNLOADING }) io.execute { DownloadStore.refreshFromDownloadManager() }
             handler.postDelayed(this, 1500)
         }
     }
@@ -76,6 +76,14 @@ class DownloadsActivity : AppCompatActivity() {
         DownloadStore.removeListener(listener)
         handler.removeCallbacks(poll)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        // Release the worker threads and cached covers of this screen.
+        io.shutdown()
+        decoder.shutdownNow()
+        bitmaps.evictAll()
+        super.onDestroy()
     }
 
     private sealed class Row {
@@ -170,6 +178,7 @@ class DownloadsActivity : AppCompatActivity() {
         if (rel == null) { view.setImageDrawable(null); return }
         bitmaps.get(rel)?.let { view.setImageBitmap(it); return }
         view.setImageDrawable(null)
+        if (decoder.isShutdown) return
         decoder.execute {
             val f: File = DownloadStore.resolve(rel) ?: return@execute
             val bmp = runCatching { BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = 2 }) }.getOrNull() ?: return@execute

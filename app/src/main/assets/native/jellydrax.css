@@ -713,6 +713,13 @@ html.jd-o-reduce-motion:not(.jd-player) *::after {
     transition: transform 0.18s ease;
 }
 .jd-genres-wide .jd-card-img { aspect-ratio: 16 / 9; }
+.jd-card-pic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 .jd-card:active .jd-card-img { transform: scale(0.97); }
 .jd-card-fallback {
     position: absolute;

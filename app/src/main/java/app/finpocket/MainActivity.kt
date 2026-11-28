@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private var webView: WebView? = null
     private var state = State.LOADING
     private var fullscreen = false
+    private var webPaused = false
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -123,8 +124,40 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    override fun onPause() {
+        super.onPause()
+        pauseWebIfIdle()
+    }
+
+    /**
+     * Saves battery: when the app goes to the background and nothing is playing,
+     * stop the web client's timers and rendering. Music or video keeps running.
+     */
+    private fun pauseWebIfIdle() {
+        val wv = webView ?: return
+        if (state != State.WEB || isChangingConfigurations) return
+        wv.evaluateJavascript(
+            "Array.from(document.querySelectorAll('video,audio')).some(function(m){return !m.paused && !m.ended})"
+        ) { playing ->
+            if (playing != "true" && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && webView === wv && !webPaused) {
+                wv.onPause()
+                wv.pauseTimers()
+                webPaused = true
+            }
+        }
+    }
+
+    private fun resumeWeb() {
+        val wv = webView ?: return
+        if (!webPaused) return
+        wv.resumeTimers()
+        wv.onResume()
+        webPaused = false
+    }
+
     override fun onResume() {
         super.onResume()
+        resumeWeb()
         Ui.apply(this, b.root)
         webView?.settings?.textZoom = Opt.textSize.value.toInt()
         webView?.evaluateJavascript("window.JD && window.JD.reload()", null)
@@ -269,6 +302,8 @@ class MainActivity : AppCompatActivity() {
         if (server.isBlank()) { showSetup(); return }
         if (Prefs.skipCheck && !silent) { loadWeb(server); return }
         if (!silent) { b.loadingText.text = "Verbinde mit $server …"; show(State.LOADING) }
+        // Create the WebView while the server check runs; that is the slowest part of a cold start.
+        if (webView == null) createWebView(server)
         lifecycleScope.launch {
             val (name, err) = withContext(Dispatchers.IO) { Net.probe(server) }
             if (name != null) {
@@ -282,15 +317,21 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- web
 
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     private fun loadWeb(server: String) {
-        val existing = webView
-        if (existing != null) {
+        val wv = webView ?: createWebView(server)
+        resumeWeb()
+        if (wv.url.isNullOrEmpty() || wv.url == "about:blank") {
+            show(State.LOADING)
+            b.loadingText.text = "Lade Bibliothek …"
+            wv.loadUrl("$server/web/")
+        } else {
             show(State.WEB)
-            if (existing.url.isNullOrEmpty() || existing.url == "about:blank") existing.loadUrl("$server/web/")
-            else existing.reload()
-            return
+            wv.reload()
         }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun createWebView(server: String): WebView {
         val wv = WebView(this)
         webView = wv
         b.webContainer.addView(wv, 0)
@@ -315,9 +356,7 @@ class MainActivity : AppCompatActivity() {
             val s = Prefs.session
             if (s != null) startDownloads(listOf(DownloadRequest(null, url, null)), s)
         }
-        show(State.LOADING)
-        b.loadingText.text = "Lade Bibliothek …"
-        wv.loadUrl("$server/web/")
+        return wv
     }
 
     private inner class Client(private val server: String) : WebViewClient() {

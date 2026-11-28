@@ -52,6 +52,9 @@
     function onRoute() {
         html.classList.toggle('jd-player', isPlayerRoute());
         html.classList.toggle('jd-home', isHomeRoute());
+        if (!isHomeRoute()) { clearInterval(timer); timer = null; }
+        // Fresh titles when coming back to the home page after a while (never while it is on screen).
+        else if (bar && items && Date.now() - itemsAt > ITEMS_TTL && !loading) { bar.remove(); bar = null; index = 0; }
         scheduleMount();
     }
 
@@ -102,13 +105,15 @@
     // ================================================================== MEDIA BAR
     let items = null;
     let itemsKey = null;
+    let itemsAt = 0;
+    const ITEMS_TTL = 30 * 60 * 1000;
     let loading = null;
     const mbOpt = () => cfg.mediaBar;
 
     async function loadItems() {
         const mb = mbOpt();
         const key = [userId(), mb.source, mb.count, mb.mb_types].join('|');
-        if (items && itemsKey === key) return items;
+        if (items && itemsKey === key && Date.now() - itemsAt < ITEMS_TTL) return items;
         if (loading) return loading;
         loading = (async () => {
             const q = {
@@ -136,6 +141,7 @@
             }
             items = res.Items || [];
             itemsKey = key;
+            itemsAt = Date.now();
             return items;
         })();
         try { return await loading; } finally { loading = null; }
@@ -237,7 +243,7 @@
         if (bar) bar.classList.toggle('jd-paused', paused);
         if (!bar || paused || !items || items.length < 2 || mbOpt().mb_autoplay === false) return;
         timer = setInterval(() => {
-            if (!bar || !bar.isConnected || bar.offsetParent === null || document.hidden) return;
+            if (!bar || !bar.isConnected || bar.offsetParent === null || document.hidden || !isHomeRoute()) return;
             show(index + 1, 1);
         }, Math.max(3, mbOpt().interval) * 1000);
     }
@@ -380,8 +386,9 @@
         const ud = item.UserData || {};
         const pct = ud.PlaybackPositionTicks > 0 && item.RunTimeTicks ? Math.min(100, Math.round(ud.PlaybackPositionTicks * 100 / item.RunTimeTicks)) : 0;
         return '<button class="jd-card" data-id="' + item.Id + '">' +
-            '<span class="jd-card-img"' + (src ? ' style="background-image:url(&quot;' + esc(src) + '&quot;)"' : '') + '>' +
-            (src ? '' : '<span class="jd-card-fallback">' + esc(item.Name) + '</span>') +
+            '<span class="jd-card-img">' +
+            (src ? '<img class="jd-card-pic" decoding="async" alt="" data-src="' + esc(src) + '">'
+                 : '<span class="jd-card-fallback">' + esc(item.Name) + '</span>') +
             (ud.Played ? '<span class="jd-card-check material-icons check" aria-hidden="true"></span>' : '') +
             (pct ? '<span class="jd-card-progress"><i style="width:' + pct + '%"></i></span>' : '') +
             '</span>' +
@@ -389,6 +396,30 @@
             '<span class="jd-card-sub">' + (item.ProductionYear || '') + '</span>' +
             '</button>';
     }
+
+    /*LAZY-START*/
+    /**
+     * Covers are loaded only when needed: a row is armed once it comes within 400px of the screen,
+     * then only the covers inside the visible part of that row (plus ~half a screen ahead) are fetched.
+     */
+    const lazyRows = (() => {
+        const load = (imgEl) => { imgEl.src = imgEl.dataset.src; imgEl.removeAttribute('data-src'); };
+        if (!('IntersectionObserver' in window)) {
+            return (root) => root.querySelectorAll('img[data-src]').forEach(load);
+        }
+        const arm = (row) => {
+            const scroller = row.querySelector('.jd-row-scroll');
+            const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+                if (e.isIntersecting) { io.unobserve(e.target); load(e.target); }
+            }), { root: scroller, rootMargin: '0px 60% 0px 0px' });
+            scroller.querySelectorAll('img[data-src]').forEach((i) => io.observe(i));
+        };
+        const rowIO = new IntersectionObserver((entries) => entries.forEach((e) => {
+            if (e.isIntersecting) { rowIO.unobserve(e.target); arm(e.target); }
+        }), { rootMargin: '400px 0px' });
+        return (root) => root.querySelectorAll('.jd-row').forEach((row) => rowIO.observe(row));
+    })();
+    /*LAZY-END*/
 
     function buildGenres() {
         const g = gOpt();
@@ -404,6 +435,7 @@
                 '<div class="jd-row-scroll">' + r.items.map((it) => cardHtml(it, g.genre_shape === 'wide')).join('') + '</div>' +
                 '</section>').join('');
             el._items = new Map(rows.flatMap((r) => r.items.map((it) => [it.Id, it])));
+            lazyRows(el);
         }).catch((e) => console.warn('JellyDrax genres', e));
         el.addEventListener('click', (e) => {
             const more = e.target.closest('[data-genre]');
@@ -419,6 +451,11 @@
     function scheduleMount() {
         clearTimeout(mountTimer);
         mountTimer = setTimeout(mount, 120);
+    }
+
+    /** DOM changes only matter outside the player; the player OSD changes the DOM many times a second. */
+    function onDomChange() {
+        if (!html.classList.contains('jd-player')) scheduleMount();
     }
 
     function ensureWordmark() {
@@ -445,6 +482,7 @@
 
     function mount() {
         attachStyles();
+        if (bar && isHomeRoute() && !timer && items && items.length > 1) restartTimer();
         ensureWordmark();
         const home = isHomeRoute() && userId();
         if (!cfg.mediaBar.enabled && bar) { bar.remove(); bar = null; }
@@ -505,5 +543,5 @@
     window.addEventListener('hashchange', onRoute);
     document.addEventListener('viewshow', onRoute);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) restartTimer(); });
-    new MutationObserver(scheduleMount).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver(onDomChange).observe(document.documentElement, { childList: true, subtree: true });
 })();
