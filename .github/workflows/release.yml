@@ -1,0 +1,71 @@
+name: Release
+
+# Push a tag like v1.3.1 (matching versionName in app/build.gradle.kts)
+# to build a signed APK and publish it as a GitHub release.
+# The in-app updater picks up the newest release automatically.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build, e.g. v1.3.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Check tag matches versionName
+        run: |
+          NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "v$NAME" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match versionName $NAME"; exit 1
+          fi
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.JD_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret JD_KEYSTORE_B64 missing"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "JD_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        env:
+          JD_STORE_PASSWORD: ${{ secrets.JD_STORE_PASSWORD }}
+          JD_KEY_ALIAS: ${{ secrets.JD_KEY_ALIAS }}
+          JD_KEY_PASSWORD: ${{ secrets.JD_KEY_PASSWORD }}
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "JellyDrax-Mobile-${TAG#v}.apk"
+          "$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner" verify --print-certs "JellyDrax-Mobile-${TAG#v}.apk" | grep SHA-256
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES_FILE=""
+          if [ -f "release-notes/$TAG.md" ]; then NOTES_FILE="release-notes/$TAG.md"; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "JellyDrax-Mobile-${TAG#v}.apk" --clobber
+          elif [ -n "$NOTES_FILE" ]; then
+            gh release create "$TAG" "JellyDrax-Mobile-${TAG#v}.apk" --title "JellyDrax Mobile ${TAG#v}" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" "JellyDrax-Mobile-${TAG#v}.apk" --title "JellyDrax Mobile ${TAG#v}" --generate-notes
+          fi

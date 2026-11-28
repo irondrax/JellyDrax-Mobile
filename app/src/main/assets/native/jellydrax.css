@@ -1,0 +1,918 @@
+/* JellyDrax design layer. Everything is scoped to html:not(.jd-player) so the
+   web player (#/video) stays exactly as delivered by the server and its plugins. */
+
+@font-face {
+    font-family: 'JD Script';
+    src: url('/native/script.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'JD Inter';
+    src: url('/native/inter.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+html:not(.jd-player) {
+    color-scheme: var(--jd-scheme);
+    --jf-palette-primary-main: var(--jd-accent) !important;
+    --jf-palette-primary-mainChannel: var(--jd-accent-ch) !important;
+    --jf-palette-primary-dark: var(--jd-accent-dark) !important;
+    --jf-palette-primary-contrastText: var(--jd-on-accent) !important;
+    --jf-palette-secondary-main: var(--jd-accent) !important;
+    --jf-palette-secondary-contrastText: var(--jd-on-accent) !important;
+    --jf-palette-background-default: var(--jd-bg) !important;
+    --jf-palette-background-defaultImage: var(--jd-bg-image) !important;
+    --jf-palette-background-paper: var(--jd-surface) !important;
+    --jf-palette-background-paperChannel: var(--jd-surface-ch) !important;
+    --jf-palette-text-primary: var(--jd-text) !important;
+    --jf-palette-text-secondary: var(--jd-text) !important;
+    --jf-palette-divider: var(--jd-divider) !important;
+    --jf-palette-AppBar-defaultBg: var(--jd-surface) !important;
+    --jf-palette-AppBar-gradient: none !important;
+    --jf-palette-AppBar-transparentBg: rgba(var(--jd-bg-ch) / 0.55) !important;
+    --jf-palette-Button-inheritContainedBg: var(--jd-surface2) !important;
+    --jf-palette-Button-inheritContainedHoverBg: var(--jd-surface3) !important;
+    --jf-palette-FilledInput-bg: var(--jd-surface2) !important;
+    --jf-palette-FilledInput-borderColor: var(--jd-divider) !important;
+    --jf-palette-action-hover: rgba(var(--jd-text-ch) / 0.06) !important;
+    --jf-palette-action-focus: rgba(var(--jd-accent-ch) / 0.18) !important;
+    --jf-palette-SnackbarContent-bg: var(--jd-surface2) !important;
+    --jf-palette-SnackbarContent-color: var(--jd-text) !important;
+    --jf-card-borderRadius: var(--jd-radius) !important;
+    color: var(--jd-text) !important;
+}
+
+/* ---------- typography ---------- */
+html:not(.jd-player) :is(body, button, input, select, textarea, .emby-button, .MuiTypography-root, .MuiButtonBase-root, .MuiInputBase-root, .MuiListItemText-primary, .MuiListItemText-secondary) {
+    font-family: var(--jd-font) !important;
+}
+html:not(.jd-player) :is(h1, h2, h3, .sectionTitle, .itemName, .pageTitle) {
+    letter-spacing: -0.01em;
+}
+
+/* ---------- background ---------- */
+html:not(.jd-player),
+html:not(.jd-player) body,
+html:not(.jd-player) .backgroundContainer:not(.withBackdrop) {
+    background-color: var(--jd-bg) !important;
+    background-image: var(--jd-bg-image) !important;
+    background-attachment: fixed !important;
+}
+html:not(.jd-player) .backgroundContainer.withBackdrop {
+    background-color: rgba(var(--jd-bg-ch) / 0.86) !important;
+}
+/* Uniform background: no media artwork behind pages (Jellyfin backdrops and the
+   page backdrop layer of media bar plugins both live in .backdropContainer). */
+html.jd-no-backdrops:not(.jd-player) .backdropContainer,
+html.jd-no-backdrops:not(.jd-player) .backdropImage,
+html.jd-no-backdrops:not(.jd-player) .slideshow-page-backdrop {
+    display: none !important;
+}
+html.jd-no-backdrops:not(.jd-player) .backgroundContainer,
+html.jd-no-backdrops:not(.jd-player) .backgroundContainer.withBackdrop {
+    background-color: var(--jd-bg) !important;
+    background-image: var(--jd-bg-image) !important;
+}
+html:not(.jd-player) .noBackdropTransparency .detailPageWrapperContainer,
+html:not(.jd-player) .detailPageWrapperContainer {
+    background-color: transparent !important;
+}
+
+/* ---------- header ---------- */
+html:not(.jd-player) header.MuiAppBar-root,
+html:not(.jd-player) .skinHeader:not(.osdHeader) {
+    background: rgba(var(--jd-bg-ch) / 0.72) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border-bottom: 1px solid var(--jd-divider);
+    color: var(--jd-text) !important;
+}
+html:not(.jd-player) header.MuiAppBar-root .MuiIconButton-root,
+html:not(.jd-player) .skinHeader:not(.osdHeader) .paper-icon-button-light,
+html:not(.jd-player) .skinHeader:not(.osdHeader) .headerButton {
+    color: var(--jd-text) !important;
+}
+html:not(.jd-player) .pageTitleWithDefaultLogo {
+    background-image: none !important;
+    width: auto !important;
+    height: auto !important;
+}
+html:not(.jd-player) .pageTitleWithDefaultLogo::after {
+    content: 'JellyDrax';
+    font-family: var(--jd-font);
+    font-weight: 800;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.jd-wordmark { display: none; }
+html.jd-home:not(.jd-player) .jd-wordmark {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    margin-left: 0.3em;
+    padding-right: 0.15em;
+    font-family: var(--jd-font);
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    white-space: nowrap;
+}
+.jd-wm-script {
+    margin-left: 0.2em;
+    font-family: 'JD Script', cursive;
+    font-weight: 700;
+    font-size: 1.32em;
+    letter-spacing: 0;
+    line-height: 1;
+}
+html:not(.jd-player) img[src*="icon-transparent"] {
+    content: url('/native/logo.svg');
+}
+html:not(.jd-player) .emby-tab-button {
+    color: var(--jd-dim) !important;
+    border-radius: var(--jd-btn-radius);
+}
+html:not(.jd-player) .emby-tab-button-active {
+    color: var(--jd-accent) !important;
+    box-shadow: inset 0 -3px 0 var(--jd-accent);
+    border-radius: 0;
+}
+
+/* ---------- drawer & menus ---------- */
+html:not(.jd-player) :is(.mainDrawer, .MuiDrawer-paper) {
+    background: var(--jd-surface) !important;
+    color: var(--jd-text) !important;
+    border-right: 1px solid var(--jd-divider);
+}
+html:not(.jd-player) .navMenuOption {
+    border-radius: 0 var(--jd-btn-radius) var(--jd-btn-radius) 0;
+    margin-right: 0.6em;
+}
+html:not(.jd-player) .navMenuOption-selected,
+html:not(.jd-player) .MuiListItemButton-root.Mui-selected {
+    background: rgba(var(--jd-accent-ch) / 0.16) !important;
+    color: var(--jd-accent) !important;
+}
+html:not(.jd-player) :is(.dialog, .actionSheet, .MuiPaper-root.MuiMenu-paper, .MuiDialog-paper) {
+    background: var(--jd-surface) !important;
+    color: var(--jd-text) !important;
+    border: 1px solid var(--jd-divider);
+}
+html:not(.jd-player) .dialog:not(.dialog-fullscreen),
+html:not(.jd-player) .actionSheet:not(.dialog-fullscreen) {
+    border-radius: calc(var(--jd-radius) + 6px) !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+html:not(.jd-player) .actionSheetMenuItem {
+    border-radius: var(--jd-radius);
+}
+html:not(.jd-player) .actionSheetMenuItem:hover,
+html:not(.jd-player) .actionSheetMenuItem:focus {
+    background: rgba(var(--jd-accent-ch) / 0.14) !important;
+}
+html:not(.jd-player) :is(.formDialogHeader, .formDialogFooter):not(.formDialogHeader-clear):not(.formDialogFooter-clear) {
+    background: var(--jd-surface) !important;
+}
+
+/* ---------- section titles ---------- */
+html:not(.jd-player) .sectionTitle {
+    font-weight: 750 !important;
+    color: var(--jd-text) !important;
+}
+html:not(.jd-player) .sectionTitleContainer .sectionTitle::before,
+html:not(.jd-player) h2.sectionTitle-cards::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 0.95em;
+    margin-right: 0.5em;
+    vertical-align: -0.1em;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--jd-accent), var(--jd-accent2));
+}
+
+/* ---------- cards ---------- */
+html:not(.jd-player) .cardScalable {
+    border-radius: var(--jd-radius);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+html:not(.jd-player) .card:active .cardScalable {
+    transform: scale(0.97);
+}
+html:not(.jd-player) :is(.cardImageContainer, .cardContent, .cardPadder, .cardOverlayContainer, .blurhash-canvas, .itemDetailImage) {
+    border-radius: var(--jd-radius) !important;
+}
+html:not(.jd-player) .cardText {
+    color: var(--jd-text) !important;
+}
+html:not(.jd-player) :is(.cardText-secondary, .secondaryText, .fieldDescription, .listItem .secondary, .itemMiscInfo, .itemMiscInfo-secondary) {
+    color: var(--jd-dim) !important;
+}
+html:not(.jd-player) :is(.playedIndicator, .countIndicator, .indicator.playedIndicator) {
+    background: var(--jd-accent) !important;
+    color: var(--jd-on-accent) !important;
+}
+html:not(.jd-player) .itemProgressBarForeground {
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2)) !important;
+}
+html:not(.jd-player) .cardOverlayButton:hover,
+html:not(.jd-player) .cardOverlayFab-primary {
+    background: var(--jd-accent) !important;
+    color: var(--jd-on-accent) !important;
+}
+html:not(.jd-player) .defaultCardBackground1 { background-color: var(--jd-surface2) !important; }
+html:not(.jd-player) .defaultCardBackground2 { background-color: var(--jd-surface3) !important; }
+html:not(.jd-player) .defaultCardBackground3 { background-color: rgba(var(--jd-accent-ch) / 0.45) !important; }
+html:not(.jd-player) .defaultCardBackground4 { background-color: var(--jd-surface2) !important; }
+html:not(.jd-player) .defaultCardBackground5 { background-color: rgba(var(--jd-accent-ch) / 0.3) !important; }
+
+/* ---------- buttons & inputs ---------- */
+html:not(.jd-player) :is(.raised, .button-submit, .emby-button.raised, .fab, .MuiButton-root) {
+    border-radius: var(--jd-btn-radius) !important;
+}
+html:not(.jd-player) .button-submit {
+    background: var(--jd-accent) !important;
+    color: var(--jd-on-accent) !important;
+    font-weight: 700;
+}
+html:not(.jd-player) .button-link,
+html:not(.jd-player) a:not(.button-flat):not(.cardImageContainer):not(.itemAction):not([class*="Mui"]):not(.navMenuOption):not(.emby-button) {
+    color: var(--jd-accent);
+}
+html:not(.jd-player) :is(.emby-input, .emby-textarea, .emby-select-withcolor) {
+    border-radius: calc(var(--jd-radius) * 0.7) !important;
+}
+html:not(.jd-player) .detailButton-icon,
+html:not(.jd-player) .mainDetailButtons .detailButton:hover .detailButton-icon {
+    border-color: var(--jd-divider) !important;
+}
+html:not(.jd-player) .mainDetailButtons .btnPlay .detailButton-icon,
+html:not(.jd-player) .mainDetailButtons .btnResume .detailButton-icon {
+    border-radius: 50% !important;
+    padding: 0.3em;
+    box-shadow: 0 6px 20px rgba(var(--jd-accent-ch) / 0.45);
+    background: var(--jd-accent) !important;
+    color: var(--jd-on-accent) !important;
+    border-color: transparent !important;
+}
+html:not(.jd-player) .detailRibbon {
+    background: rgba(var(--jd-surface-ch) / 0.82) !important;
+}
+html:not(.jd-player) .emby-checkbox:checked + span + .checkboxOutline {
+    background: var(--jd-accent) !important;
+    border-color: var(--jd-accent) !important;
+}
+html:not(.jd-player) .toast {
+    border-radius: var(--jd-btn-radius) !important;
+}
+
+/* ---------- light themes: dark server CSS hard-codes some whites ---------- */
+html.jd-light:not(.jd-player) :is(.cardText, .sectionTitle, .itemName, .listItemBodyText, .paper-icon-button-light, .emby-button, .actionSheetMenuItem, .detailPagePrimaryContainer, .infoText, h1, h2, h3) {
+    color: var(--jd-text) !important;
+}
+
+/* ---------- scrollbars ---------- */
+html:not(.jd-player) ::-webkit-scrollbar { width: 6px; height: 6px; }
+html:not(.jd-player) ::-webkit-scrollbar-thumb { background: rgba(var(--jd-text-ch) / 0.18); border-radius: 3px; }
+
+/* ---------- hide server-side media bar plugins when ours is active ---------- */
+html.jd-hide-server-bar :is(#slides-container, .slides-container, #mediaBar, #media-bar, .media-bar-container, #jellyfin-media-bar, .jms-media-bar) {
+    display: none !important;
+}
+
+/* Media bar plugins push the home sections down to make room for their own
+   slideshow (Media Bar Enhanced: `top: 65-74vh`, Media Bar: `margin-top`).
+   When their slideshow is hidden in favour of ours, that space must go too.
+   The repeated class beats the plugins' `body.x:not(.y):not(.z) .homeSectionsContainer` rules. */
+html.jd-hide-server-bar body .homeSectionsContainer.homeSectionsContainer.homeSectionsContainer.homeSectionsContainer {
+    top: 0 !important;
+    margin-top: 0 !important;
+    transform: none !important;
+}
+
+/* =====================================================================
+   Media Bar
+   ===================================================================== */
+.jd-mb {
+    position: relative;
+    height: clamp(420px, 64vh, 720px);
+    margin: 0 0 1.4em 0;
+    overflow: hidden;
+    border-radius: 0 0 calc(var(--jd-radius) + 10px) calc(var(--jd-radius) + 10px);
+    background: var(--jd-surface);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    isolation: isolate;
+}
+@media (orientation: landscape) {
+    .jd-mb { height: clamp(320px, 82vh, 760px); }
+}
+.layout-desktop .jd-mb, .jd-mb.jd-wide {
+    margin: 0 3.3% 1.6em;
+    border-radius: calc(var(--jd-radius) + 10px);
+}
+.jd-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.8s ease, visibility 0s linear 0.8s;
+}
+.jd-slide.active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.8s ease;
+    z-index: 1;
+}
+.jd-slide-bg {
+    position: absolute;
+    inset: -2%;
+    background-size: cover;
+    background-position: center 25%;
+    transform: scale(1.02);
+}
+.jd-kenburns .jd-slide.active .jd-slide-bg {
+    animation: jd-kb var(--jd-mb-dur, 9s) ease-out forwards;
+}
+.jd-slide:nth-child(even) .jd-slide-bg { transform-origin: 30% 40%; }
+.jd-slide:nth-child(odd) .jd-slide-bg { transform-origin: 70% 60%; }
+@keyframes jd-kb {
+    from { transform: scale(1.02); }
+    to { transform: scale(1.14); }
+}
+.jd-slide-shade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(0deg, var(--jd-bg) 0%, rgba(var(--jd-bg-ch) / 0.88) 22%, rgba(var(--jd-bg-ch) / 0.25) 58%, rgba(var(--jd-bg-ch) / 0.55) 100%),
+        linear-gradient(90deg, rgba(var(--jd-bg-ch) / 0.7) 0%, rgba(var(--jd-bg-ch) / 0) 65%);
+}
+.jd-slide-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2.6em;
+    padding: 0 5.5%;
+    display: flex;
+    align-items: flex-end;
+    gap: 1em;
+    color: #fff;
+    z-index: 2;
+}
+.jd-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7em;
+}
+.jd-light .jd-slide-content { color: var(--jd-text); }
+.jd-slide.active :is(.jd-text > *, .jd-poster) {
+    animation: jd-rise 0.7s cubic-bezier(.2, .8, .2, 1) both;
+}
+.jd-slide.active .jd-text > *:nth-child(2) { animation-delay: 0.08s; }
+.jd-slide.active .jd-text > *:nth-child(3) { animation-delay: 0.16s; }
+.jd-slide.active .jd-text > *:nth-child(4) { animation-delay: 0.24s; }
+@keyframes jd-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+.jd-light .jd-logo { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55)) drop-shadow(0 6px 24px rgba(0, 0, 0, 0.35)); }
+.jd-logo {
+    max-width: min(72%, 440px);
+    max-height: 120px;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.5));
+}
+.jd-title {
+    margin: 0;
+    font-family: var(--jd-font);
+    font-weight: 800;
+    font-size: clamp(1.8rem, 7vw, 3.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-shadow: 0 3px 20px rgba(0, 0, 0, 0.5);
+}
+.jd-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em 0.9em;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+}
+.jd-light .jd-meta { color: var(--jd-dim); }
+.jd-meta .jd-star { color: #F5C518; }
+.jd-badge {
+    padding: 0.08em 0.5em;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+.jd-overview {
+    margin: 0;
+    max-width: 640px;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.78);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.jd-light .jd-overview { color: var(--jd-dim); }
+.jd-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    margin-top: 0.3em;
+}
+.jd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    height: 46px;
+    padding: 0 1.3em;
+    border: 0;
+    border-radius: var(--jd-btn-radius);
+    font: 700 0.98rem var(--jd-font);
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.12s ease;
+}
+.jd-btn:active { transform: scale(0.96); }
+.jd-btn { white-space: nowrap; flex: none; }
+.jd-btn .material-icons { font-size: 1.5em; }
+.jd-btn-play {
+    background: var(--jd-accent);
+    color: var(--jd-on-accent);
+    box-shadow: 0 8px 26px rgba(var(--jd-accent-ch) / 0.45);
+}
+.jd-btn-info {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.jd-light .jd-btn-info { background: rgba(var(--jd-text-ch) / 0.1); color: var(--jd-text); }
+.jd-btn-round {
+    width: 46px;
+    padding: 0;
+}
+.jd-btn-round.jd-fav-on { color: #FF4D6D; }
+.jd-progress {
+    width: min(260px, 60%);
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+}
+.jd-progress > i {
+    display: block;
+    height: 100%;
+    background: var(--jd-accent);
+}
+.jd-dots {
+    position: absolute;
+    right: 5.5%;
+    bottom: 1.1em;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+}
+.jd-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: width 0.3s ease, background 0.3s ease;
+    cursor: pointer;
+}
+.jd-light .jd-dot { background: rgba(var(--jd-text-ch) / 0.25); }
+.jd-dot.active {
+    width: 22px;
+    background: var(--jd-accent);
+}
+.jd-mb-skeleton {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, var(--jd-surface) 30%, var(--jd-surface2) 50%, var(--jd-surface) 70%);
+    background-size: 200% 100%;
+    animation: jd-shimmer 1.4s linear infinite;
+}
+@keyframes jd-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .jd-kenburns .jd-slide.active .jd-slide-bg,
+    .jd-slide.active :is(.jd-text > *, .jd-poster) { animation: none; }
+}
+
+/* =====================================================================
+   Design options (html.jd-o-*)
+   ===================================================================== */
+html { --jd-cw: 32vw; --jd-cw-wide: 64vw; }
+html.jd-o-card-s { --jd-cw: 26vw; --jd-cw-wide: 52vw; }
+html.jd-o-card-l { --jd-cw: 40vw; --jd-cw-wide: 80vw; }
+@media (min-width: 600px) {
+    html { --jd-cw: 150px; --jd-cw-wide: 270px; }
+    html.jd-o-card-s { --jd-cw: 120px; --jd-cw-wide: 210px; }
+    html.jd-o-card-l { --jd-cw: 190px; --jd-cw-wide: 330px; }
+}
+@media (max-width: 600px) {
+    html.jd-o-card-s:not(.jd-player) :is(.overflowPortraitCard, .overflowSquareCard) { width: 30vw !important; }
+    html.jd-o-card-s:not(.jd-player) :is(.overflowBackdropCard, .overflowSmallBackdropCard) { width: 56vw !important; }
+    html.jd-o-card-l:not(.jd-player) :is(.overflowPortraitCard, .overflowSquareCard) { width: 48vw !important; }
+    html.jd-o-card-l:not(.jd-player) :is(.overflowBackdropCard, .overflowSmallBackdropCard) { width: 84vw !important; }
+}
+
+/* card styles */
+html.jd-o-cards-flat:not(.jd-player) :is(.cardScalable, .jd-card-img) { box-shadow: none !important; }
+html.jd-o-cards-outline:not(.jd-player) :is(.cardScalable, .jd-card-img) {
+    box-shadow: inset 0 0 0 1.5px rgba(var(--jd-text-ch) / 0.22), 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+html.jd-o-cards-outline:not(.jd-player) .cardScalable { outline: 1.5px solid rgba(var(--jd-text-ch) / 0.22); outline-offset: -1.5px; }
+html.jd-o-cards-glow:not(.jd-player) :is(.cardScalable, .jd-card-img) {
+    box-shadow: 0 0 0 1.5px rgba(var(--jd-accent-ch) / 0.55), 0 8px 26px rgba(var(--jd-accent-ch) / 0.28) !important;
+}
+
+/* titles under covers */
+html.jd-o-no-card-titles:not(.jd-player) .card:not([data-type="Person"]) .cardFooter,
+html.jd-o-no-card-titles:not(.jd-player) :is(.jd-card-title, .jd-card-sub) {
+    display: none !important;
+}
+
+/* header */
+html.jd-o-header-solid:not(.jd-player) :is(header.MuiAppBar-root, .skinHeader:not(.osdHeader)) {
+    background: var(--jd-surface) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.jd-o-header-transparent:not(.jd-player) :is(header.MuiAppBar-root, .skinHeader:not(.osdHeader)) {
+    background: linear-gradient(180deg, rgba(var(--jd-bg-ch) / 0.95) 0%, rgba(var(--jd-bg-ch) / 0.75) 55%, rgba(var(--jd-bg-ch) / 0) 100%) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: transparent !important;
+}
+html.jd-o-no-wordmark .jd-wordmark { display: none !important; }
+
+/* section titles */
+html:is(.jd-o-sec-plain, .jd-o-sec-accent, .jd-o-sec-underline):not(.jd-player) :is(.sectionTitleContainer .sectionTitle, h2.sectionTitle-cards)::before {
+    display: none !important;
+}
+html.jd-o-sec-accent:not(.jd-player) .sectionTitle { color: var(--jd-accent) !important; }
+html.jd-o-sec-underline:not(.jd-player) :is(.sectionTitleContainer .sectionTitle, h2.sectionTitle-cards) {
+    padding-bottom: 0.22em;
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2)) left bottom / 2.2em 3px no-repeat;
+}
+
+/* reduced motion */
+html.jd-o-reduce-motion:not(.jd-player) *,
+html.jd-o-reduce-motion:not(.jd-player) *::before,
+html.jd-o-reduce-motion:not(.jd-player) *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+}
+
+/* =====================================================================
+   Media Bar options
+   ===================================================================== */
+.jd-mb.jd-mb-size-m { height: clamp(330px, 50vh, 560px); }
+.jd-mb.jd-mb-size-s { height: clamp(250px, 36vh, 420px); }
+@media (orientation: landscape) {
+    .jd-mb.jd-mb-size-m { height: clamp(280px, 66vh, 600px); }
+    .jd-mb.jd-mb-size-s { height: clamp(220px, 50vh, 460px); }
+}
+.jd-mb-size-s .jd-overview { -webkit-line-clamp: 2; }
+.jd-mb-size-s .jd-logo { max-height: 80px; }
+.jd-mb-size-s .jd-slide-content { bottom: 2.2em; }
+.jd-mb-size-s .jd-text { gap: 0.5em; }
+
+.jd-mb.jd-mb-card {
+    margin: 0.6em 12px 1.4em;
+    border-radius: calc(var(--jd-radius) + 10px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+.jd-mb-card .jd-slide-content { padding: 0 6%; }
+
+.jd-actions-wrap { display: flex; flex-direction: column; gap: 0.55em; }
+.jd-mb-center .jd-slide-content { justify-content: center; }
+.jd-mb-center .jd-text { align-items: center; text-align: center; }
+.jd-mb-center .jd-actions-wrap { align-items: center; }
+.jd-mb-center .jd-logo { object-position: center bottom; }
+.jd-mb-center :is(.jd-meta, .jd-actions) { justify-content: center; }
+.jd-mb-center .jd-slide-shade {
+    background: linear-gradient(0deg, var(--jd-bg) 0%, rgba(var(--jd-bg-ch) / 0.85) 25%, rgba(var(--jd-bg-ch) / 0.2) 62%, rgba(var(--jd-bg-ch) / 0.5) 100%);
+}
+.jd-mb-center :is(.jd-dots, .jd-counter, .jd-timebar) { left: 0; right: 0; justify-content: center; margin: 0 auto; }
+
+/* transitions */
+.jd-tr-slide .jd-slide {
+    opacity: 1;
+    transform: translateX(calc(var(--jd-dir, 1) * 100%));
+    transition: transform 0.75s cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0.75s;
+}
+.jd-tr-slide .jd-slide.active {
+    transform: none;
+    transition: transform 0.75s cubic-bezier(.2, .8, .2, 1);
+}
+.jd-tr-slide .jd-slide.leaving {
+    visibility: visible;
+    transform: translateX(calc(var(--jd-dir, 1) * -100%));
+    transition: transform 0.75s cubic-bezier(.2, .8, .2, 1);
+}
+.jd-tr-zoom .jd-slide { transform: scale(1.08); transition: opacity 0.9s ease, transform 1.2s ease, visibility 0s linear 0.9s; }
+.jd-tr-zoom .jd-slide.active { transform: none; transition: opacity 0.9s ease, transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+
+/* indicators */
+.jd-counter {
+    position: absolute;
+    right: 5.5%;
+    bottom: 1em;
+    z-index: 3;
+    display: flex;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    color: rgba(255, 255, 255, 0.8);
+    font: 600 0.8rem var(--jd-font);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+.jd-counter b { color: #fff; margin-right: 0.25em; }
+.jd-timebar {
+    position: absolute;
+    left: 5.5%;
+    right: 5.5%;
+    bottom: 1.2em;
+    z-index: 3;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+}
+.jd-light .jd-timebar { background: rgba(var(--jd-text-ch) / 0.18); }
+.jd-timebar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2));
+    animation: jd-timebar var(--jd-mb-interval, 8s) linear forwards;
+}
+.jd-mb.jd-paused .jd-timebar i { animation-play-state: paused; }
+@keyframes jd-timebar { from { width: 0; } to { width: 100%; } }
+
+/* =====================================================================
+   Genre rows
+   ===================================================================== */
+.jd-genres { margin: 0 0 0.6em; }
+.jd-row { margin: 0 0 1.1em; }
+.jd-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 3.3%;
+}
+.jd-row.verticalSection { padding: 0 !important; margin: 0 0 1.1em !important; }
+.jd-row-head.sectionTitleContainer { margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+.jd-row-title.sectionTitle { margin: 0.3em 0 0.35em !important; padding-left: 0 !important; }
+.jd-row-more {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3em 0 0.3em 0.6em;
+    border: 0;
+    background: none;
+    color: var(--jd-accent);
+    font: 600 0.9rem var(--jd-font);
+    cursor: pointer;
+}
+.jd-row-more .material-icons { font-size: 1.3em; }
+.jd-row-scroll {
+    display: flex;
+    gap: 0.75em;
+    overflow-x: auto;
+    padding: 0.2em 3.3% 0.6em;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 3.3%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.jd-row-scroll::-webkit-scrollbar { display: none; }
+.jd-card {
+    flex: 0 0 var(--jd-cw);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    scroll-snap-align: start;
+    cursor: pointer;
+}
+.jd-genres-wide .jd-card { flex-basis: var(--jd-cw-wide); }
+.jd-card-img {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: var(--jd-radius);
+    background: var(--jd-surface2) center / cover no-repeat;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    transition: transform 0.18s ease;
+}
+.jd-genres-wide .jd-card-img { aspect-ratio: 16 / 9; }
+.jd-card-pic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.jd-card:active .jd-card-img { transform: scale(0.97); }
+.jd-card-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 0.6em;
+    color: var(--jd-text);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+.jd-card-check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--jd-accent);
+    color: var(--jd-on-accent);
+    font-size: 15px;
+}
+.jd-card-progress {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.45);
+}
+.jd-card-progress i { display: block; height: 100%; background: var(--jd-accent); }
+.jd-card-title {
+    display: block;
+    margin-top: 0.45em;
+    overflow: hidden;
+    color: var(--jd-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.jd-card-sub { display: block; color: var(--jd-dim); font-size: 0.78rem; min-height: 1.1em; }
+
+
+/* =====================================================================
+   Media Bar styles (.jd-mbs-*)
+   ===================================================================== */
+
+/* Poster: blurred backdrop, cover art next to the text */
+.jd-mbs-poster .jd-slide-bg { inset: -8%; filter: blur(22px) saturate(1.2) brightness(0.6); }
+.jd-mbs-poster .jd-slide-shade { background: linear-gradient(0deg, var(--jd-bg) 0%, rgba(var(--jd-bg-ch) / 0.55) 35%, rgba(var(--jd-bg-ch) / 0.15) 100%); }
+.jd-poster {
+    flex: none;
+    width: 34%;
+    max-width: 210px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: calc(var(--jd-radius) + 2px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+.jd-mbs-poster .jd-logo { max-height: 70px; max-width: 100%; }
+.jd-mbs-poster .jd-title { font-size: clamp(1.3rem, 5.5vw, 2.2rem); }
+.jd-mbs-poster .jd-overview { -webkit-line-clamp: 4; font-size: 0.88rem; }
+.jd-mbs-poster .jd-btn-info:not(.jd-btn-round) { display: none; }
+.jd-mbs-poster.jd-mb-center .jd-slide-content { flex-direction: column; align-items: center; }
+
+/* Split: picture on top, information on a solid panel below */
+.jd-mbs-split { background: var(--jd-surface); }
+.jd-mbs-split .jd-slide-bg { inset: 0 0 44% 0; }
+.jd-mbs-split .jd-slide-shade {
+    background: linear-gradient(0deg, var(--jd-surface) 44%, rgba(var(--jd-surface-ch) / 0.6) 58%, rgba(var(--jd-surface-ch) / 0) 72%);
+}
+.jd-mbs-split .jd-slide-content { color: var(--jd-text); bottom: 2.4em; }
+.jd-mbs-split :is(.jd-meta, .jd-overview) { color: var(--jd-dim); }
+.jd-mbs-split .jd-btn-info { background: var(--jd-surface2); color: var(--jd-text); }
+.jd-mbs-split .jd-logo { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5)); }
+.jd-mbs-split .jd-dot { background: rgba(var(--jd-text-ch) / 0.25); }
+
+/* Glass: text in a frosted panel */
+.jd-mbs-glass .jd-slide-shade { background: linear-gradient(0deg, rgba(var(--jd-bg-ch) / 0.6) 0%, rgba(var(--jd-bg-ch) / 0) 55%); }
+.jd-mbs-glass .jd-slide-content { bottom: 2.8em; padding: 0 4%; }
+.jd-mbs-glass .jd-text {
+    padding: 1em 1.1em 1.1em;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: calc(var(--jd-radius) + 8px);
+    background: rgba(var(--jd-bg-ch) / 0.42);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Minimal: just title and buttons */
+.jd-mbs-minimal .jd-slide-shade { background: linear-gradient(0deg, rgba(var(--jd-bg-ch) / 0.95) 0%, rgba(var(--jd-bg-ch) / 0) 45%); }
+.jd-mbs-minimal :is(.jd-overview, .jd-badge, .jd-btn-round) { display: none; }
+.jd-mbs-minimal .jd-meta { font-size: 0.85rem; opacity: 0.85; }
+.jd-mbs-minimal .jd-btn { height: 40px; padding: 0 1em; font-size: 0.9rem; }
+
+/* Carousel: neighbouring titles peek in from the sides */
+.jd-mb.jd-mbs-peek {
+    background: transparent;
+    border-radius: 0;
+    margin-top: 0.5em;
+    box-shadow: none;
+}
+.jd-mbs-peek .jd-slide {
+    top: 0.4em;
+    bottom: 2.6em;
+    left: 7%;
+    right: 7%;
+    overflow: hidden;
+    border-radius: calc(var(--jd-radius) + 8px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(110%) scale(0.88);
+    transition: transform 0.6s cubic-bezier(.2, .8, .2, 1), opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+.jd-mbs-peek .jd-slide.active,
+.jd-mbs-peek .jd-slide.prev,
+.jd-mbs-peek .jd-slide.next {
+    visibility: visible;
+    transition: transform 0.6s cubic-bezier(.2, .8, .2, 1), opacity 0.6s ease;
+}
+.jd-mbs-peek .jd-slide.active { opacity: 1; transform: none; z-index: 2; }
+.jd-mbs-peek .jd-slide.prev { opacity: 0.55; transform: translateX(-96%) scale(0.86); }
+.jd-mbs-peek .jd-slide.next { opacity: 0.55; transform: translateX(96%) scale(0.86); }
+.jd-mbs-peek .jd-slide:not(.active) .jd-slide-content { visibility: hidden; }
+.jd-mbs-peek .jd-slide-content { bottom: 1.4em; padding: 0 6%; }
+.jd-mbs-peek .jd-overview { -webkit-line-clamp: 2; }
+.jd-mbs-peek .jd-actions { gap: 0.5em; }
+.jd-mbs-peek .jd-btn:not(.jd-btn-round) { padding: 0 1em; }
+.jd-mbs-peek :is(.jd-dots, .jd-counter, .jd-timebar) { bottom: 0.7em; }
+.jd-mbs-peek .jd-dot { background: rgba(var(--jd-text-ch) / 0.28); }
+
+/* Magazine: big bold type, genres as chips */
+.jd-mbs-magazine .jd-slide-shade {
+    background:
+        linear-gradient(0deg, var(--jd-bg) 0%, rgba(var(--jd-bg-ch) / 0.75) 30%, rgba(var(--jd-bg-ch) / 0.1) 70%),
+        linear-gradient(90deg, rgba(var(--jd-bg-ch) / 0.55) 0%, rgba(var(--jd-bg-ch) / 0) 70%);
+}
+.jd-mbs-magazine .jd-title {
+    font-size: clamp(2.4rem, 12vw, 4.6rem);
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+}
+.jd-mbs-magazine .jd-title::before {
+    content: '';
+    display: block;
+    width: 2.2rem;
+    height: 5px;
+    margin-bottom: 0.35em;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--jd-accent), var(--jd-accent2));
+}
+.jd-mb-center.jd-mbs-magazine .jd-title::before { margin-left: auto; margin-right: auto; }
+.jd-mbs-magazine .jd-meta > span {
+    padding: 0.2em 0.65em;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+.jd-mbs-magazine .jd-meta .jd-badge { border: 0; opacity: 1; font-size: inherit; }
+.jd-light .jd-mbs-magazine .jd-meta > span { background: rgba(var(--jd-text-ch) / 0.08); }
