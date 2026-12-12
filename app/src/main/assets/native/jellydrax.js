@@ -164,12 +164,13 @@
         if (item.Genres && item.Genres.length) meta.push('<span>' + esc(item.Genres.slice(0, 3).join(' · ')) + '</span>');
         const resumable = ud.PlaybackPositionTicks > 0 && item.RunTimeTicks;
         const pct = resumable ? Math.min(100, Math.round(ud.PlaybackPositionTicks * 100 / item.RunTimeTicks)) : 0;
-        const bg = img(item, 'Backdrop', 1920) || img(item, 'Primary', 1200);
+        const backdrop = img(item, 'Backdrop', 1920);
+        const bg = backdrop || img(item, 'Primary', 1200);
         const style = mb.mb_style || 'cinema';
         const logo = mb.mb_logo !== false && style !== 'magazine' ? img(item, 'Logo', 800) : null;
         const poster = style === 'poster' ? (img(item, 'Primary', 500) || null) : null;
         return '<div class="jd-slide' + (i === index ? ' active' : '') + '" data-i="' + i + '">' +
-            '<div class="jd-slide-bg"' + (bg ? ' data-bg="' + esc(bg) + '"' : '') + '></div>' +
+            '<div class="jd-slide-bg' + (backdrop ? '' : ' jd-bg-poster') + '"' + (bg ? ' data-bg="' + esc(bg) + '"' : '') + '></div>' +
             '<div class="jd-slide-shade"></div>' +
             '<div class="jd-slide-content">' +
             (poster ? '<img class="jd-poster" alt="" data-src="' + esc(poster) + '">' : '') +
@@ -261,7 +262,8 @@
         const el = document.createElement('div');
         el.className = [
             'jd-mb',
-            mb.kenBurns ? 'jd-kenburns' : '',
+            // 16:9 shows the whole picture, so no zoom that would crop it again
+            mb.kenBurns && mb.mb_size !== '169' ? 'jd-kenburns' : '',
             'jd-mb-size-' + (mb.mb_size || 'l'),
             mb.mb_layout === 'card' ? 'jd-mb-card' : '',
             mb.mb_align === 'center' ? 'jd-mb-center' : '',

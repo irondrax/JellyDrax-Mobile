@@ -194,6 +194,9 @@ class SettingsActivity : AppCompatActivity() {
         c.addView(card {
             listOf(Opt.mbSize, Opt.mbLayout, Opt.mbAlign, Opt.mbTransition, Opt.mbIndicator).forEachIndexed { i, o ->
                 it.addView(label(o.title, top = if (i == 0) 0 else 14)); it.addView(choice(o))
+                if (o === Opt.mbSize) it.addView(hint(if (Opt.mbSize.value == "169")
+                    "Das Hintergrundbild erscheint vollständig im Format 16:9, Titel und Infos stehen darunter. Der Zoom-Effekt ist dabei aus, damit nichts abgeschnitten wird."
+                    else "Groß, Mittel und Klein füllen die Fläche, dabei wird das Bild an den Rändern beschnitten."))
             }
             it.addView(toggle("Langsamer Zoom auf das Hintergrundbild", Prefs.mediaBarKenBurns) { v -> Prefs.mediaBarKenBurns = v })
         })

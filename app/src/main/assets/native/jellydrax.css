@@ -916,3 +916,73 @@ html.jd-o-reduce-motion:not(.jd-player) *::after {
 }
 .jd-mbs-magazine .jd-meta .jd-badge { border: 0; opacity: 1; font-size: inherit; }
 .jd-light .jd-mbs-magazine .jd-meta > span { background: rgba(var(--jd-text-ch) / 0.08); }
+
+
+/* =====================================================================
+   Media Bar size "16:9 – ganzes Bild": the backdrop keeps its 16:9 ratio
+   and is never cropped; title and info sit below the picture.
+   Slides share one grid cell so the bar is as tall as its tallest slide
+   and does not jump when the slide changes.
+   ===================================================================== */
+.jd-mb.jd-mb-size-169 {
+    display: grid;
+    height: auto;
+    padding-bottom: 2.4em; /* room for dots / counter / time bar */
+}
+.jd-mb-size-169 .jd-mb-skeleton { position: relative; aspect-ratio: 16 / 9; }
+.jd-mb-size-169 .jd-slide {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+}
+.jd-mb-size-169 .jd-slide-bg {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: min(100%, calc(75vh * 16 / 9));
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    background-size: cover;
+    background-position: center;
+    transform: none;
+    animation: none !important;
+    filter: none;
+}
+.jd-mb-size-169 .jd-slide-bg.jd-bg-poster { background-size: contain; background-repeat: no-repeat; background-color: var(--jd-surface2); }
+.jd-mb-size-169 .jd-slide-shade { display: none; }
+.jd-mb-size-169 .jd-slide-content {
+    position: relative;
+    inset: auto;
+    padding: 1em 5.5% 0.4em;
+    color: var(--jd-text);
+}
+.jd-mb-size-169 :is(.jd-meta, .jd-overview) { color: var(--jd-dim); }
+.jd-mb-size-169 .jd-btn-info { background: var(--jd-surface2); color: var(--jd-text); }
+.jd-mb-size-169 .jd-logo { max-height: 90px; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); }
+.jd-mb-size-169 .jd-title { text-shadow: none; }
+.jd-mb-size-169 .jd-dot { background: rgba(var(--jd-text-ch) / 0.25); }
+.jd-mb-size-169 .jd-dot.active { background: var(--jd-accent); }
+.jd-mb-size-169 :is(.jd-dots, .jd-counter, .jd-timebar) { bottom: 0.9em; }
+.jd-mb-size-169 .jd-counter { background: var(--jd-surface2); color: var(--jd-dim); }
+.jd-mb-size-169 .jd-counter b { color: var(--jd-text); }
+.jd-mb-size-169 .jd-timebar { background: rgba(var(--jd-text-ch) / 0.15); }
+
+/* styles in 16:9 */
+.jd-mbs-poster.jd-mb-size-169 .jd-slide-bg { inset: auto; filter: none; }
+.jd-mbs-poster.jd-mb-size-169 .jd-poster { width: 28%; max-width: 150px; margin-top: -3.2em; position: relative; z-index: 2; }
+.jd-mbs-glass.jd-mb-size-169 .jd-slide-content { padding-top: 0.8em; }
+.jd-mbs-glass.jd-mb-size-169 .jd-text { background: var(--jd-surface2); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--jd-divider); box-shadow: none; }
+.jd-mbs-magazine.jd-mb-size-169 .jd-meta > span { background: var(--jd-surface2); }
+.jd-mbs-split.jd-mb-size-169 .jd-slide-content { bottom: auto; }
+.jd-mb.jd-mbs-peek.jd-mb-size-169 { background: transparent; }
+.jd-mbs-peek.jd-mb-size-169 .jd-slide {
+    width: 86%;
+    justify-self: center;
+    margin: 0.4em 0 0;
+    background: var(--jd-surface);
+}
+.jd-mbs-peek.jd-mb-size-169 .jd-slide-bg { width: 100%; }
+.jd-mbs-peek.jd-mb-size-169 .jd-slide-content { padding-bottom: 1.2em; }
+.jd-mbs-peek.jd-mb-size-169 .jd-slide:not(.active) .jd-slide-content { visibility: visible; }

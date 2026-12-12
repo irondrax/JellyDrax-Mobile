@@ -30,7 +30,7 @@ Ein großes Titelbild-Karussell auf der Startseite mit Logo, Jahr, Bewertung, Al
 
 - **7 Stile:** Kino, Poster, Geteilt, Glas, Minimal, Karussell, Magazin
 - **Inhalt:** zufällig, ungesehen, neu hinzugefügt, am besten bewertet, Favoriten; nur Filme, nur Serien oder beides
-- **Aussehen:** Größe, volle Breite oder Karte, links oder zentriert, Übergang (Überblenden, Schieben, Zoom), Anzeige (Punkte, Zeitbalken, Zähler)
+- **Aussehen:** Größe (groß, mittel, klein oder **16:9 – ganzes Bild** mit Text darunter), volle Breite oder Karte, links oder zentriert, Übergang (Überblenden, Schieben, Zoom), Anzeige (Punkte, Zeitbalken, Zähler)
 - Automatisches Weiterblättern, Wischen, langsamer Zoom aufs Hintergrundbild
 - Media-Bar-Plugins des Servers können ausgeblendet werden, damit nichts doppelt erscheint
 

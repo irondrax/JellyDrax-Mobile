@@ -42,7 +42,7 @@ object Opt {
         "cinema" to "Kino", "poster" to "Poster", "split" to "Geteilt", "glass" to "Glas",
         "minimal" to "Minimal", "peek" to "Karussell", "magazine" to "Magazin"), "cinema")
     val mbTypes = Choice("mb_types", "Medientyp", TYPES, "all")
-    val mbSize = Choice("mb_size", "Größe", listOf("l" to "Groß", "m" to "Mittel", "s" to "Klein"), "l")
+    val mbSize = Choice("mb_size", "Größe", listOf("l" to "Groß", "m" to "Mittel", "s" to "Klein", "169" to "16:9 – ganzes Bild"), "l")
     val mbLayout = Choice("mb_layout", "Form", listOf("full" to "Volle Breite", "card" to "Karte"), "full")
     val mbAlign = Choice("mb_align", "Ausrichtung", listOf("left" to "Links", "center" to "Zentriert"), "left")
     val mbTransition = Choice("mb_transition", "Übergang", listOf("fade" to "Überblenden", "slide" to "Schieben", "zoom" to "Zoom"), "fade")
