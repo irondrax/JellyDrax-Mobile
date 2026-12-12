@@ -142,6 +142,7 @@ object LookPrefs {
                 .put("interval", Prefs.mediaBarInterval)
                 .put("kenBurns", Prefs.mediaBarKenBurns)
                 .put("hideServerBar", Prefs.hideServerMediaBar))
+            .put("home", Opt.json(Opt.mergeContinue, Opt.hideMyMediaTitle))
             .put("genres", Opt.json(Opt.genrePos, Opt.genreSort, Opt.genreTypes, Opt.genreShape, Opt.genreCount)
                 .put("enabled", Opt.genresOn.value)
                 .put("list", Opt.enabledGenreObjects()))

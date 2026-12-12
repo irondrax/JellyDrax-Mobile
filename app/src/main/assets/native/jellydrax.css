@@ -287,8 +287,14 @@ html.jd-light:not(.jd-player) :is(.cardText, .sectionTitle, .itemName, .listItem
 }
 
 /* ---------- scrollbars ---------- */
-html:not(.jd-player) ::-webkit-scrollbar { width: 6px; height: 6px; }
-html:not(.jd-player) ::-webkit-scrollbar-thumb { background: rgba(var(--jd-text-ch) / 0.18); border-radius: 3px; }
+html:not(.jd-player),
+html:not(.jd-player) body { scrollbar-width: none; }
+/* No bounce / stretch when scrolling past the top or bottom */
+html, body,
+html :is(.scrollY, .dialogContent, .formDialogContent, .mainDrawer, .MuiDrawer-paper) { overscroll-behavior-y: none; }
+/* horizontal rows: only the horizontal edge, so a vertical swipe on a row still scrolls the page */
+html :is(.scrollX, .emby-scroller, .itemsContainer.scrollSlider, .jd-row-scroll) { overscroll-behavior-x: none; }
+html:not(.jd-player) ::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* ---------- hide server-side media bar plugins when ours is active ---------- */
 html.jd-hide-server-bar :is(#slides-container, .slides-container, #mediaBar, #media-bar, .media-bar-container, #jellyfin-media-bar, .jms-media-bar) {
@@ -641,6 +647,12 @@ html.jd-o-reduce-motion:not(.jd-player) *::after {
     transform: translateX(calc(var(--jd-dir, 1) * -100%));
     transition: transform 0.75s cubic-bezier(.2, .8, .2, 1);
 }
+/* Resting slides wait off-screen, hidden and without animation. Otherwise a slide that just
+   left would visibly fly back across the picture to its waiting position. */
+.jd-tr-slide .jd-slide:not(.active):not(.leaving) {
+    visibility: hidden;
+    transition: none;
+}
 .jd-tr-zoom .jd-slide { transform: scale(1.08); transition: opacity 0.9s ease, transform 1.2s ease, visibility 0s linear 0.9s; }
 .jd-tr-zoom .jd-slide.active { transform: none; transition: opacity 0.9s ease, transform 1.2s cubic-bezier(.2, .8, .2, 1); }
 
@@ -986,3 +998,116 @@ html.jd-o-reduce-motion:not(.jd-player) *::after {
 .jd-mbs-peek.jd-mb-size-169 .jd-slide-bg { width: 100%; }
 .jd-mbs-peek.jd-mb-size-169 .jd-slide-content { padding-bottom: 1.2em; }
 .jd-mbs-peek.jd-mb-size-169 .jd-slide:not(.active) .jd-slide-content { visibility: visible; }
+
+
+/* =====================================================================
+   Home: "Meine Medien" headings, merged "Weiterschauen" row
+   ===================================================================== */
+html.jd-o-hide-mymedia:not(.jd-player) .homeSectionsContainer .verticalSection:has(> .homeLibraryButtonContainer) > h2.sectionTitle,
+html.jd-o-hide-mymedia:not(.jd-player) .homeSectionsContainer .verticalSection:has(.card[data-type="CollectionFolder"], .card[data-type="UserView"]) > h2.sectionTitle {
+    display: none !important;
+}
+.homeSectionsContainer > .jd-merged { display: none !important; }
+.jd-continue .jd-row-scroll { padding-top: 0.2em; }
+.jd-card-tag {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 0.15em 0.55em;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font: 700 0.68rem var(--jd-font);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+.jd-card-play {
+    position: absolute;
+    right: 8px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--jd-accent);
+    color: var(--jd-on-accent);
+    font-size: 24px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.jd-continue .jd-card-progress { right: 54px; bottom: 10px; }
+
+
+/* ---------------------------------------------------------------------
+   16:9: compact info area under the picture
+   [ logo / title          ] [▶] [ⓘ]
+   [ year · ★ · time · genres …     ]
+   [ thin progress line              ]
+   [ optional overview (2 lines)     ]
+   --------------------------------------------------------------------- */
+.jd-mb.jd-mb-size-169 { padding-bottom: 1.2em; }
+.jd-mb-size-169 .jd-slide-content { padding: 0.65em 4.5% 0.2em; gap: 0.75em; align-items: center; }
+.jd-mb-size-169 .jd-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "title actions"
+        "meta actions"
+        "progress progress"
+        "overview overview";
+    column-gap: 0.8em;
+    row-gap: 0.25em;
+    align-items: center;
+}
+.jd-mb-size-169 .jd-text > * { animation: none !important; }
+.jd-mb-size-169 :is(.jd-logo, .jd-title) { grid-area: title; justify-self: start; }
+.jd-mb-size-169 .jd-logo { max-height: 46px; max-width: 100%; object-position: left center; }
+.jd-mb-size-169 .jd-title {
+    max-width: 100%;
+    font-size: 1.22rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.jd-mb-size-169 .jd-meta {
+    grid-area: meta;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.jd-mb-size-169 .jd-meta > span:not(:last-child)::after { content: ' · '; opacity: 0.6; }
+.jd-mb-size-169 .jd-meta .jd-badge { border: 0; padding: 0; font-size: inherit; opacity: 1; }
+.jd-mb-size-169 .jd-overview { grid-area: overview; margin-top: 0.15em; font-size: 0.8rem; line-height: 1.4; -webkit-line-clamp: 2; }
+.jd-mb-size-169 .jd-actions-wrap { display: contents; }
+.jd-mb-size-169 .jd-progress { grid-area: progress; width: 100%; height: 3px; margin-top: 0.15em; background: rgba(var(--jd-text-ch) / 0.12); }
+.jd-mb-size-169 .jd-actions { grid-area: actions; gap: 0.45em; margin: 0; }
+.jd-mb.jd-mb-size-169 .jd-actions .jd-btn {
+    display: inline-flex;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+}
+.jd-mb.jd-mb-size-169 .jd-actions .jd-btn-play { width: 46px; height: 46px; box-shadow: 0 4px 16px rgba(var(--jd-accent-ch) / 0.4); }
+.jd-mb-size-169 .jd-btn .material-icons { font-size: 1.55em; }
+.jd-mb-size-169 .jd-btn-label { display: none; }
+.jd-mb-size-169 :is(.jd-dots, .jd-counter, .jd-timebar) { bottom: 0.45em; }
+.jd-mb-size-169 .jd-timebar { left: 4.5%; right: 4.5%; height: 2px; }
+.jd-mb-center.jd-mb-size-169 .jd-text { text-align: left; }
+.jd-mb-center.jd-mb-size-169 .jd-slide-content { justify-content: stretch; }
+/* style details in the compact layout */
+.jd-mbs-magazine.jd-mb-size-169 .jd-title { font-size: 1.5rem; text-transform: uppercase; }
+.jd-mbs-magazine.jd-mb-size-169 .jd-title::before { display: none; }
+.jd-mbs-magazine.jd-mb-size-169 .jd-meta > span { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.jd-mbs-glass.jd-mb-size-169 .jd-text { padding: 0.6em 0.75em; }
+.jd-mbs-poster.jd-mb-size-169 .jd-poster { width: 18%; max-width: 92px; margin-top: -2.2em; align-self: flex-start; }
+.jd-mbs-minimal.jd-mb-size-169 .jd-meta { display: none; }
+.jd-mbs-peek.jd-mb-size-169 .jd-slide-content { padding-bottom: 0.7em; }
+.jd-mb-card.jd-mb-size-169 .jd-slide-content { padding-left: 4%; padding-right: 4%; }

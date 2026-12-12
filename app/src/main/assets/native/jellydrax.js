@@ -27,6 +27,7 @@
         html.classList.toggle('jd-no-backdrops', !cfg.backdrops);
         html.classList.toggle('jd-hide-server-bar', !!(cfg.mediaBar.enabled && cfg.mediaBar.hideServerBar));
         setOptionClasses([
+            (cfg.home || {}).hide_mymedia_title !== false && 'hide-mymedia',
             'card-' + (d.card_size || 'm'),
             'cards-' + (d.card_style || 'shadow'),
             'header-' + (d.header_style || 'glass'),
@@ -49,12 +50,20 @@
     const isPlayerRoute = () => /^#!?\/video/i.test(location.hash);
     const isHomeRoute = () => /^#!?\/(home|home\.html)?(\?|$)/i.test(location.hash) || location.hash === '' || location.hash === '#/';
 
+    let wasPlayer = false;
     function onRoute() {
+        const fromPlayer = wasPlayer && !isPlayerRoute();
+        wasPlayer = isPlayerRoute();
+        // The server needs a moment to register where playback stopped; reload the row a bit later too.
+        if (fromPlayer && isHomeRoute()) [2000, 6000].forEach((ms) => setTimeout(refreshContinue, ms));
         html.classList.toggle('jd-player', isPlayerRoute());
         html.classList.toggle('jd-home', isHomeRoute());
         if (!isHomeRoute()) { clearInterval(timer); timer = null; }
-        // Fresh titles when coming back to the home page after a while (never while it is on screen).
-        else if (bar && items && Date.now() - itemsAt > ITEMS_TTL && !loading) { bar.remove(); bar = null; index = 0; }
+        else {
+            contStale = true; // "Weiterschauen" is reloaded every time home is shown
+            // Fresh Media Bar titles when coming back after a while (never while it is on screen).
+            if (bar && items && Date.now() - itemsAt > ITEMS_TTL && !loading) { bar.remove(); bar = null; index = 0; }
+        }
         scheduleMount();
     }
 
@@ -180,8 +189,8 @@
             (mb.mb_overview !== false && item.Overview ? '<p class="jd-overview">' + esc(item.Overview) + '</p>' : '') +
             '<div class="jd-actions-wrap">' + (resumable ? '<div class="jd-progress"><i style="width:' + pct + '%"></i></div>' : '') +
             '<div class="jd-actions">' +
-            '<button class="jd-btn jd-btn-play" data-act="play"><span class="material-icons play_arrow" aria-hidden="true"></span>' + (resumable ? 'Fortsetzen' : 'Abspielen') + '</button>' +
-            '<button class="jd-btn jd-btn-info" data-act="info"><span class="material-icons info_outline" aria-hidden="true"></span>Mehr Infos</button>' +
+            '<button class="jd-btn jd-btn-play" data-act="play" aria-label="' + (resumable ? 'Fortsetzen' : 'Abspielen') + '"><span class="material-icons play_arrow" aria-hidden="true"></span><span class="jd-btn-label">' + (resumable ? 'Fortsetzen' : 'Abspielen') + '</span></button>' +
+            '<button class="jd-btn jd-btn-info" data-act="info" aria-label="Mehr Infos"><span class="material-icons info_outline" aria-hidden="true"></span><span class="jd-btn-label">Mehr Infos</span></button>' +
             (mb.mb_fav !== false ? '<button class="jd-btn jd-btn-info jd-btn-round' + (ud.IsFavorite ? ' jd-fav-on' : '') + '" data-act="fav" aria-label="Favorit"><span class="material-icons ' + (ud.IsFavorite ? 'favorite' : 'favorite_border') + '" aria-hidden="true"></span></button>' : '') +
             '</div></div></div></div></div>';
     }
@@ -460,6 +469,125 @@
         return el;
     }
 
+    // ================================================================== CONTINUE WATCHING
+    // One row "Weiterschauen" instead of the server's "Weiterschauen" and "Als Nächstes".
+    let contBox = null;
+    let contStale = true;
+    const hOpt = () => cfg.home || {};
+
+    /** The server's video resume and next-up sections inside the home container. */
+    function findServerSections(container) {
+        let resume = null, nextUp = null;
+        Array.from(container.children).forEach((sec) => {
+            if (sec === contBox || !sec.querySelector('.itemsContainer[data-monitor="videoplayback,markplayed"]')) return;
+            if (sec.querySelector('a[href*="nextup"], .sectionTitleContainer')) nextUp = nextUp || sec;
+            else resume = resume || sec;
+        });
+        return [resume, nextUp].filter(Boolean);
+    }
+
+    function releaseServerSections() {
+        document.querySelectorAll('.jd-merged').forEach((e) => e.classList.remove('jd-merged'));
+    }
+
+    async function loadContinue() {
+        const uid = userId();
+        const common = {
+            userId: uid, Limit: 24, EnableTotalRecordCount: false, EnableUserData: true, ImageTypeLimit: 1,
+            Fields: 'PrimaryImageAspectRatio,UserData,RunTimeTicks,ProductionYear',
+            EnableImageTypes: 'Primary,Backdrop,Thumb'
+        };
+        const resumeQ = Object.assign({ MediaTypes: 'Video' }, common);
+        const resume = await getJSON('UserItems/Resume', resumeQ)
+            .catch(() => getJSON('Users/' + uid + '/Items/Resume', resumeQ))
+            .catch(() => ({ Items: [] }));
+        const next = await getJSON('Shows/NextUp', Object.assign({ EnableResumable: false, DisableFirstEpisode: false, EnableRewatching: false }, common))
+            .catch(() => ({ Items: [] }));
+        const started = (resume.Items || []).slice().sort((a, b) =>
+            String((b.UserData || {}).LastPlayedDate || '').localeCompare(String((a.UserData || {}).LastPlayedDate || '')));
+        const ids = new Set(started.map((i) => i.Id));
+        const series = new Set(started.map((i) => i.SeriesId).filter(Boolean));
+        const upcoming = (next.Items || []).filter((i) => !ids.has(i.Id) && !series.has(i.SeriesId))
+            .map((i) => Object.assign(i, { _nextUp: true }));
+        return started.concat(upcoming);
+    }
+
+    function continueImage(it) {
+        if (it.Type === 'Episode') {
+            return img(it, 'Primary', 640) ||
+                (it.ParentThumbItemId && it.ParentThumbImageTag ? url('Items/' + it.ParentThumbItemId + '/Images/Thumb', { maxWidth: 640, quality: 88, tag: it.ParentThumbImageTag }) : null) ||
+                img(it, 'Backdrop', 640);
+        }
+        return img(it, 'Thumb', 640) || img(it, 'Backdrop', 640) || img(it, 'Primary', 640);
+    }
+
+    function continueCard(it) {
+        const ud = it.UserData || {};
+        const pct = ud.PlaybackPositionTicks > 0 && it.RunTimeTicks ? Math.min(100, Math.max(2, Math.round(ud.PlaybackPositionTicks * 100 / it.RunTimeTicks))) : 0;
+        const src = continueImage(it);
+        const ep = it.Type === 'Episode';
+        const se = ep ? ((it.ParentIndexNumber != null ? 'S' + it.ParentIndexNumber : '') + (it.IndexNumber != null ? 'E' + it.IndexNumber : '')) : '';
+        const title = ep ? (it.SeriesName || it.Name) : it.Name;
+        const sub = ep ? [se, it.Name].filter(Boolean).join(' · ') : (it.ProductionYear || '');
+        return '<button class="jd-card" data-id="' + it.Id + '">' +
+            '<span class="jd-card-img">' +
+            (src ? '<img class="jd-card-pic" decoding="async" alt="" data-src="' + esc(src) + '">' : '<span class="jd-card-fallback">' + esc(title) + '</span>') +
+            (it._nextUp ? '<span class="jd-card-tag">Nächste Folge</span>' : '') +
+            '<span class="jd-card-play material-icons play_arrow" data-play aria-label="Abspielen"></span>' +
+            (pct ? '<span class="jd-card-progress"><i style="width:' + pct + '%"></i></span>' : '') +
+            '</span>' +
+            '<span class="jd-card-title">' + esc(title) + '</span>' +
+            '<span class="jd-card-sub">' + esc(sub) + '</span>' +
+            '</button>';
+    }
+
+    function renderContinue(el, list) {
+        el._items = new Map(list.map((i) => [i.Id, i]));
+        const key = list.map((i) => i.Id + ':' + ((i.UserData || {}).PlaybackPositionTicks || 0)).join(',');
+        if (el._key === key) return; // nothing changed: keep scroll position and images
+        el._key = key;
+        el.innerHTML = list.length
+            ? '<section class="jd-row verticalSection">' +
+              '<div class="jd-row-head sectionTitleContainer"><h2 class="sectionTitle sectionTitle-cards jd-row-title">Weiterschauen</h2></div>' +
+              '<div class="jd-row-scroll">' + list.map(continueCard).join('') + '</div></section>'
+            : '';
+        lazyRows(el);
+    }
+
+    function buildContinue() {
+        const el = document.createElement('div');
+        el.className = 'jd-continue jd-genres-wide';
+        el.addEventListener('click', (e) => {
+            const card = e.target.closest('.jd-card');
+            const it = card && el._items && el._items.get(card.dataset.id);
+            if (!it) return;
+            if (e.target.closest('[data-play]')) play(it); else openDetails(it);
+        });
+        loadContinue().then((list) => renderContinue(el, list)).catch((e) => console.warn('JellyDrax continue', e));
+        return el;
+    }
+
+    /** Reloads the row in place (no flicker when nothing changed). */
+    function refreshContinue() {
+        const el = contBox;
+        if (!el || !el.isConnected || !isHomeRoute()) return;
+        loadContinue().then((list) => { if (el === contBox) renderContinue(el, list); }).catch(() => {});
+    }
+
+    function mountContinue(container) {
+        const targets = findServerSections(container);
+        if (!targets.length) return;
+        targets.forEach((t) => t.classList.add('jd-merged'));
+        const first = targets[0];
+        if (!contStale && contBox && contBox.isConnected && contBox.nextElementSibling === first) return;
+        if (contStale || !contBox) {
+            if (contBox) contBox.remove();
+            contBox = buildContinue();
+            contStale = false;
+        }
+        container.insertBefore(contBox, first);
+    }
+
     // ================================================================== mounting
     let mountTimer = null;
     function scheduleMount() {
@@ -507,6 +635,9 @@
         const container = Array.from(document.querySelectorAll('.homeSectionsContainer')).find((c) => c.offsetParent !== null);
         if (!container) return;
 
+        if (hOpt().merge_continue !== false) mountContinue(container);
+        else if (contBox) { contBox.remove(); contBox = null; releaseServerSections(); }
+
         if (cfg.mediaBar.enabled) {
             if (!(bar && bar.isConnected && bar.parentElement === container.parentElement)) {
                 if (bar) bar.remove();
@@ -533,10 +664,15 @@
     // ------------------------------------------------------------------ public API (called from Android)
     window.JD = {
         reload() {
-            const old = JSON.stringify([cfg.mediaBar, cfg.genres]);
+            const old = JSON.stringify([cfg.mediaBar, cfg.genres, cfg.home]);
             cfg = JSON.parse(bridge.getConfig());
             applyLook();
-            if (old !== JSON.stringify([cfg.mediaBar, cfg.genres])) {
+            if (JSON.stringify(cfg.home) !== JSON.stringify(JSON.parse(old)[2])) {
+                if (contBox) { contBox.remove(); contBox = null; }
+                releaseServerSections();
+                contStale = true;
+            }
+            if (old !== JSON.stringify([cfg.mediaBar, cfg.genres, cfg.home])) {
                 items = null; index = 0; genreData = null;
                 if (bar) { bar.remove(); bar = null; }
                 if (genreBox) { genreBox.remove(); genreBox = null; }

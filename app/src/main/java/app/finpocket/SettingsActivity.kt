@@ -212,6 +212,14 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun homePage(c: LinearLayout) {
+        c.addView(title("Rubriken des Servers"))
+        c.addView(card {
+            it.addView(toggle(Opt.mergeContinue))
+            it.addView(hint("Angefangene Filme und Folgen stehen vorne, danach die nächsten Folgen deiner Serien. Eine Serie erscheint nur einmal."))
+            it.addView(toggle(Opt.hideMyMediaTitle))
+            it.addView(hint("Gilt für „Meine Medien“ und „Meine Medien (klein)“. Die Bibliotheken selbst bleiben sichtbar."))
+        })
+        c.addView(title("Genre-Rubriken"))
         c.addView(card {
             it.addView(toggle(Opt.genresOn))
             it.addView(hint("Zusätzliche Rubriken wie Action, Science-Fiction oder Fantasy. Wähle unten, welche Genres erscheinen."))

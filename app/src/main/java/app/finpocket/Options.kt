@@ -53,6 +53,10 @@ object Opt {
     val mbOverview = Toggle("mb_overview", "Beschreibung", true)
     val mbFav = Toggle("mb_fav", "Favoriten-Knopf", true)
 
+    // ------------------------------------------------------------ Home page
+    val mergeContinue = Toggle("merge_continue", "„Weiterschauen“ und „Als Nächstes“ zu einer Reihe zusammenfassen", true)
+    val hideMyMediaTitle = Toggle("hide_mymedia_title", "Überschrift „Meine Medien“ ausblenden", true)
+
     // ------------------------------------------------------------ Genre rows
     val genresOn = Toggle("genres_on", "Genre-Rubriken auf der Startseite", true)
     val genrePos = Choice("genre_pos", "Position", listOf("top" to "Über den Server-Rubriken", "bottom" to "Darunter"), "top")

@@ -358,6 +358,11 @@ class MainActivity : AppCompatActivity() {
         webView = wv
         b.webContainer.addView(wv, 0)
         wv.setBackgroundColor(Ui.look.bg)
+        // No scroll bars on the right edge; scrolling stays the same.
+        wv.isVerticalScrollBarEnabled = false
+        wv.isHorizontalScrollBarEnabled = false
+        // No stretch/bounce at the top and bottom edge.
+        wv.overScrollMode = View.OVER_SCROLL_NEVER
         with(wv.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true

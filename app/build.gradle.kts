@@ -25,8 +25,8 @@ android {
         applicationId = "app.finpocket"
         minSdk = 28
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.3.1"
+        versionCode = 12
+        versionName = "1.3.2"
     }
 
     androidResources {
