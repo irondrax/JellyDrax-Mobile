@@ -73,6 +73,18 @@ class ScreenshotTest {
     }
 
     @Test
+    fun launcherIcon() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        for ((name, res) in listOf("icon-launcher" to R.mipmap.ic_launcher, "logo-full" to R.drawable.logo_full)) {
+            val d = androidx.core.content.ContextCompat.getDrawable(ctx, res)!!
+            val bmp = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 432, 432)
+            d.draw(Canvas(bmp))
+            save(bmp, name)
+        }
+    }
+
+    @Test
     fun downloadsAndSetup() {
         Prefs.themeId = "drax"
         DownloadStore.put(DownloadEntry("a1", "http://x", "u", "Sternenfall", "Movie", null, null, null, null, 2023, null, 6_600_000, "Original", status = Status.DONE, sizeBytes = 2_400_000_000, positionMs = 2_000_000))

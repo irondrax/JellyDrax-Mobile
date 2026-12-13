@@ -1,0 +1,6 @@
+<resources>
+    <!-- Android 12+ start screen: the launcher icon on the dark Karmesin background -->
+    <style name="Theme.JellyDrax" parent="Theme.JellyDrax.Base">
+        <item name="android:windowSplashScreenBackground">#FF120709</item>
+    </style>
+</resources>

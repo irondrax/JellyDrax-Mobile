@@ -1,3 +1,16 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="315" android:startColor="#FF120709" android:endColor="#FF2E0A12" />
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karmesin gradient: orange -> crimson -> dark red -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108">
+                <item android:offset="0" android:color="#FFFF8A3D" />
+                <item android:offset="0.55" android:color="#FFF0324F" />
+                <item android:offset="1" android:color="#FFB5123A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

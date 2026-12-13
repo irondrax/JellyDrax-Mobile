@@ -40,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     private var state = State.LOADING
     private var fullscreen = false
     private var webPaused = false
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val revealWeb = Runnable { if (state == State.LOADING && webView != null) show(State.WEB) }
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -347,7 +349,8 @@ class MainActivity : AppCompatActivity() {
             b.loadingText.text = "Lade Bibliothek …"
             wv.loadUrl("$server/web/")
         } else {
-            show(State.WEB)
+            show(State.LOADING)
+            b.loadingText.text = "Lade Bibliothek …"
             wv.reload()
         }
     }
@@ -442,7 +445,12 @@ class MainActivity : AppCompatActivity() {
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {}
 
         override fun onPageFinished(view: WebView, url: String?) {
-            if (state == State.LOADING) show(State.WEB)
+            // The web client reports itself ready (Bridge.onReady) once the JellyDrax design is in place.
+            // Until then the app's own loading screen stays; this is only the fallback.
+            if (state == State.LOADING) {
+                handler.removeCallbacks(revealWeb)
+                handler.postDelayed(revealWeb, 8000)
+            }
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -541,6 +549,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getConfig(): String = LookPrefs.webConfig()
+
+        @JavascriptInterface
+        fun onReady() = runOnUiThread {
+            handler.removeCallbacks(revealWeb)
+            if (state == State.LOADING) show(State.WEB)
+        }
 
         @JavascriptInterface
         fun onSession(json: String?) {

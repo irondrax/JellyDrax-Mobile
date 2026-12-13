@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.JellyDrax" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.JellyDrax.Base" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorSecondary">@color/accent2</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
@@ -10,6 +10,7 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="Theme.JellyDrax" parent="Theme.JellyDrax.Base" />
     <style name="Theme.JellyDrax.Player">
         <item name="android:windowBackground">#FF000000</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

@@ -661,6 +661,34 @@
         }
     }
 
+    // ------------------------------------------------------------------ ready signal
+    // The app keeps its own loading screen up until the web client looks finished, so Jellyfin's
+    // splash logo, its spinner and the unstyled home page never show.
+    let readySent = false;
+    let homeSeenAt = 0;
+    function checkReady() {
+        if (readySent) return;
+        if (!cssEl.sheet) return;
+        const shown = (sel) => Array.from(document.querySelectorAll(sel)).find((e) => e.offsetParent !== null && e.getBoundingClientRect().height > 0);
+        if (!userId()) {
+            // not signed in: wait for the login or server form
+            if (!shown('.manualLoginForm, .loginPage form, #loginPage form, .selectServerPage .cardBox, form')) return;
+        } else if (isHomeRoute()) {
+            // signed in: wait for real home content
+            const container = shown('.homeSectionsContainer');
+            if (!container || !container.querySelector('.card, .homeLibraryButton, .jd-row')) return;
+            homeSeenAt = homeSeenAt || Date.now();
+            const barDone = !cfg.mediaBar.enabled || (bar && bar.isConnected && !bar.querySelector('.jd-mb-skeleton'));
+            if (!barDone && Date.now() - homeSeenAt < 1500) return;
+        } else if (!shown('.page:not(.hide) .card, .page:not(.hide) .detailPagePrimaryContainer, .page:not(.hide) .listItem, .page:not(.hide) form')) {
+            return; // another page: wait until it shows content
+        }
+        readySent = true;
+        clearInterval(readyTimer);
+        try { if (bridge.onReady) bridge.onReady(); } catch (e) { /* older app */ }
+    }
+    const readyTimer = setInterval(checkReady, 120);
+
     // ------------------------------------------------------------------ public API (called from Android)
     window.JD = {
         reload() {
